@@ -1,0 +1,33 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ["4.6", "4.7.2"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot
+        run: |
+          name="Godot_v${{ matrix.godot }}-stable_linux.x86_64"
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable/$name.zip"
+          unzip -q godot.zip
+          mv "$name" "$RUNNER_TEMP/godot"
+          rm godot.zip
+      - name: Import
+        run: $RUNNER_TEMP/godot --headless --path . --import
+      - name: Run tests
+        run: |
+          failed=0
+          for t in tests/test_*.gd; do
+            [ "$t" = tests/test_performance.gd ] && continue
+            echo "== $t"
+            timeout 600 $RUNNER_TEMP/godot --headless --path . -s "res://$t" || failed=1
+          done
+          exit $failed
