@@ -1,0 +1,4 @@
+.godot/
+/data/
+*.tmp
+.DS_Store
